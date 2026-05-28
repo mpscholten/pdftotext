@@ -10,7 +10,7 @@ import Data.Aeson.Text (encodeToLazyText)
 import Data.Bifunctor (first)
 import Data.List (sort)
 import Data.Maybe (catMaybes)
-import Data.Range (Range, fromRanges, intersection, lbi)
+import Data.Ranges (Ranges, fromRanges, intersection, lbi)
 import Data.Range.Parser (parseRanges)
 import qualified Data.Text as T
 import qualified Data.Text.IO as T
@@ -24,7 +24,7 @@ data Command
   | Info InfoOptions
 
 data PrintTextOptions = PrintTextOptions
-  { prtPages :: [Range Int],
+  { prtPages :: Ranges Int,
     prtOutfile :: Maybe FilePath,
     prtSeparate :: Bool,
     prtColor :: Bool,
@@ -109,7 +109,7 @@ printOptions =
             <> short 'p'
             <> help "Range of pages to process"
             <> metavar "RANGE"
-            <> value []
+            <> value mempty
         )
       <*> pure Nothing -- switch (metavar "FILE" <> long "output" <> short 'o' <> help "Write output to file")
       <*> pure False -- switch (long "separate" <> help "Separate pages")
@@ -134,14 +134,14 @@ printText PrintTextOptions {..} = do
       T.putStrLn (T.concat txt)
     _ -> putStrLn $ prtFile ++ " is not a valid PDF document"
 
-pageList :: Int -> [Range Int] -> [Int]
-pageList total [] = [1 .. total]
+pageList :: Int -> Ranges Int -> [Int]
+pageList total ranges | ranges == mempty = [1 .. total]
 pageList total ranges =
   sort
     $ filter (<= total)
     $ take total
     $ fromRanges
-    $ intersection [lbi 1] ranges
+    $ intersection (lbi 1) ranges
 
 printInfo :: InfoOptions -> IO ()
 printInfo InfoOptions {..} = do
